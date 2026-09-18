@@ -1,33 +1,35 @@
 # EchoPort
 
-Scanner de portas localhost em tempo real. Mostra quais serviços de desenvolvimento estão rodando na sua máquina, sem configuração.
+[Português](README.pt-BR.md)
 
-## Por que
+A real-time localhost port scanner. See which dev services are running on your machine, no setup required.
 
-Dez terminais abertos, cada um numa porta diferente, e você já esqueceu qual é qual. O EchoPort varre o localhost e mostra o que está de pé agora.
+## Why
 
-## Rodar
+Ten terminals open, each on a different port, and you've already lost track of which is which. EchoPort scans localhost and shows you what's alive right now.
+
+## Run it
 
 ```
 npm install
 npm run dev
 ```
 
-Abre em http://localhost:5173.
+Opens at http://localhost:5173.
 
-## Modos de scan
+## Scan modes
 
-- **Padrão**: 8 portas essenciais (3000, 5173, 8080...)
-- **Comuns**: ~50 portas e variações (React, Vite, Django, Rails, Storybook...)
-- **Todas**: varre as 65.535 portas
+- **Default**: 8 essential ports (3000, 5173, 8080...)
+- **Common**: ~50 ports and variations (React, Vite, Django, Rails, Storybook...)
+- **All**: sweeps all 65,535 ports
 
-## Filtro de ruído
+## Noise filtering
 
-Alguns serviços do Windows (SSDP, WSDAPI, WinRM, Delivery Optimization) respondem HTTP e aparecem como falso positivo em scans completos. O EchoPort filtra os conhecidos por padrão. Adicione a porta manualmente se quiser ver mesmo assim.
+Some Windows services (SSDP, WSDAPI, WinRM, Delivery Optimization) answer HTTP requests and show up as false positives on full scans. EchoPort filters the known ones by default. Add a port manually if you want to see it anyway.
 
-## Preferências
+## Preferences
 
-Modo de scan, auto-refresh, intervalo e portas adicionadas ficam salvos no seu navegador. Fecha e abre de novo, continua do jeito que você deixou.
+Scan mode, auto-refresh, interval, and added ports persist in your browser. Close it, reopen it, pick up right where you left off.
 
 ## Stack
 
