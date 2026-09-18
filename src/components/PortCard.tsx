@@ -11,6 +11,7 @@ interface Props {
 export default function PortCard({ status, onRemove, dismissible = false }: Props) {
   const { port, status: state, lastChecked } = status;
   const [glow, setGlow] = useState(false);
+  const [faviconFailed, setFaviconFailed] = useState(false);
 
   useEffect(() => {
     if (state === 'online') {
@@ -59,7 +60,17 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
             <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
           )}
           {state === 'offline' && <WifiOff className="h-4 w-4 text-gray-600" />}
-          {state === 'online' && <Wifi className="h-4 w-4 text-emerald-400" />}
+          {state === 'online' && !faviconFailed && (
+            <img
+              src={`/__favicon?url=${encodeURIComponent(url)}`}
+              onError={() => setFaviconFailed(true)}
+              alt=""
+              className="h-4 w-4 rounded-sm"
+            />
+          )}
+          {state === 'online' && faviconFailed && (
+            <Wifi className="h-4 w-4 text-emerald-400" />
+          )}
         </div>
         {dismissible && (
           <button
