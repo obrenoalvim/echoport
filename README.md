@@ -1,6 +1,25 @@
+<div align="center">
+
+<img src="public/favicon.svg" alt="EchoPort logo" width="120" height="120">
+
 # EchoPort
 
-[Português](README.pt-BR.md)
+**A real-time localhost port scanner for developers.**<br>
+See which dev services are running on your machine, with no setup. Ten terminals on ten ports, one dashboard.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/obrenoalvim/echoport?style=flat&logo=github&color=38bdf8)](https://github.com/obrenoalvim/echoport/stargazers)
+[![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](#stack)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](#stack)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](#stack)
+
+**English** · [Português](README.pt-BR.md)
+
+[Why](#why) · [Quick start](#quick-start) · [Scan modes](#scan-modes) · [How it works](#how-it-works) · [FAQ](#faq)
+
+</div>
+
+---
 
 A real-time localhost port scanner. See which dev services are running on your machine, no setup required.
 
@@ -8,9 +27,11 @@ A real-time localhost port scanner. See which dev services are running on your m
 
 Ten terminals open, each on a different port, and you've already lost track of which is which. EchoPort scans localhost and shows you what's alive right now.
 
-## Run it
+## Quick start
 
-```
+```bash
+git clone https://github.com/obrenoalvim/echoport.git
+cd echoport
 npm install
 npm run dev
 ```
@@ -19,13 +40,19 @@ Opens at http://localhost:5173.
 
 ## Scan modes
 
-- **Default**: 8 essential ports (3000, 5173, 8080...)
+- **Default**: 8 essential ports (3000, 4200, 4321, 5173, 8000, 8080, 8888, 9000)
 - **Common**: ~50 ports and variations (React, Vite, Django, Rails, Storybook...)
 - **All**: sweeps all 65,535 ports
 
+## How it works
+
+For each port, EchoPort sends a `fetch` to `http://localhost:<port>` in `no-cors` mode with a 2-second timeout. If the connection succeeds, the port is online. The browser keeps the response opaque, so EchoPort tells you that something is listening, not what it is.
+
+The Default and Common modes check 50 ports at a time. The full sweep checks 400 at a time and updates the list after each batch. Auto-refresh is on by default and rescans every 5 seconds, and you can change the interval. EchoPort hides its own port from the list.
+
 ## Noise filtering
 
-Some Windows services (SSDP, WSDAPI, WinRM, Delivery Optimization) answer HTTP requests and show up as false positives on full scans. EchoPort filters the known ones by default. Add a port manually if you want to see it anyway.
+Some Windows services (SSDP, WSDAPI, WinRM, Delivery Optimization) answer HTTP requests and show up as false positives on full scans. EchoPort filters the known ones by default (ports 2869, 5357, 5985, 5986, 7680 and 10243). Add a port manually if you want to see it anyway.
 
 ## Preferences
 
@@ -34,3 +61,39 @@ Scan mode, auto-refresh, interval, and added ports persist in your browser. Clos
 ## Stack
 
 React, TypeScript, Vite, Tailwind CSS.
+
+---
+
+## FAQ
+
+**Does it send anything over the network?**
+No. The scanner runs in your browser and only probes `localhost`.
+
+**Why does the full scan take a while?**
+It checks all 65,535 ports in batches of 400, and each check can wait up to 2 seconds. Use the Default or Common mode for a quick look.
+
+**Why is a port I know about missing?**
+It may be on the noise filter list. Add it manually and it shows up.
+
+**Can it tell me which program owns a port?**
+No. A `no-cors` request keeps the response opaque, so EchoPort only knows that the port answered.
+
+## More developer tools by the same author
+
+- [**claude-terminal-hub**](https://github.com/obrenoalvim/claude-terminal-hub): resume Claude Code sessions in up to four terminal panes.
+- [**rigdeck**](https://github.com/obrenoalvim/rigdeck): a Stream Deck with no hardware, controlled from your phone.
+- [**win-mute**](https://github.com/obrenoalvim/win-mute): a PowerShell toolkit that turns off Windows AI, telemetry and bloatware.
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+<div align="center">
+
+If EchoPort found the server you lost, a ⭐ helps other developers find it.
+
+<sub>**Topics:** port-scanner · localhost · dev-server · port-monitor · developer-tools · devtools · dashboard · react · vite · typescript · tailwindcss</sub>
+
+</div>
