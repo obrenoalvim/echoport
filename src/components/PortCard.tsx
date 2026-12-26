@@ -26,7 +26,7 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
   const cardStyles: Record<string, string> = {
     scanning: 'border-white/10 bg-white/[0.03]',
     online: 'border-emerald-400/30 bg-emerald-500/[0.07]',
-    offline: 'border-white/5 bg-white/[0.02] opacity-50',
+    offline: 'border-white/5 bg-white/[0.02]',
   };
 
   return (
@@ -59,7 +59,7 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
           {state === 'scanning' && (
             <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
           )}
-          {state === 'offline' && <WifiOff className="h-4 w-4 text-gray-600" />}
+          {state === 'offline' && <WifiOff className="h-4 w-4 text-gray-500" />}
           {state === 'online' && !faviconFailed && (
             <img
               src={`/__favicon?url=${encodeURIComponent(url)}`}
@@ -75,8 +75,8 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
         {dismissible && (
           <button
             onClick={() => onRemove(port)}
-            className="rounded-lg p-1 text-gray-500 opacity-0 transition-all hover:bg-white/5 hover:text-gray-300 group-hover:opacity-100"
-            aria-label="Remove port"
+            className="rounded-lg p-1 text-gray-500 opacity-0 transition-all hover:bg-white/5 hover:text-gray-300 focus-visible:opacity-100 group-hover:opacity-100"
+            aria-label={`Remover porta ${port}`}
           >
             <X className="h-4 w-4" />
           </button>
@@ -85,13 +85,13 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
 
       <div className="relative mt-4 flex items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
-            Port
+          <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
+            Porta
           </p>
           <p
             className={`
               mt-0.5 font-mono text-3xl font-bold tracking-tight
-              ${state === 'online' ? 'text-white' : 'text-gray-600'}
+              ${state === 'online' ? 'text-white' : 'text-gray-400'}
             `}
           >
             {port}
@@ -104,7 +104,7 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
             rel="noreferrer"
             className="flex items-center gap-1.5 rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition-all hover:bg-emerald-500/20 hover:text-emerald-200"
           >
-            Open
+            Abrir
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}

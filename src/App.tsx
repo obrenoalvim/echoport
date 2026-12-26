@@ -33,6 +33,7 @@ export default function App() {
     setScanMode,
     onlinePorts,
     offlinePorts,
+    addedPorts,
     statuses,
     scanning,
     progress,
@@ -44,6 +45,12 @@ export default function App() {
     addPort,
     removePort,
   } = usePortScanner();
+
+  const changeMode = (mode: ScanMode) => {
+    setScanMode(mode);
+    const options = INTERVAL_OPTIONS[mode].map(([ms]) => ms);
+    if (!options.includes(intervalMs)) setIntervalMs(options[0]);
+  };
 
   const pct =
     progress.total > 0 ? Math.round((progress.scanned / progress.total) * 100) : 0;
@@ -73,7 +80,7 @@ export default function App() {
         }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-6 py-10 sm:px-8 sm:py-14">
+      <main className="relative mx-auto max-w-6xl px-6 py-10 sm:px-8 sm:py-14">
         <header className="mb-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -85,7 +92,7 @@ export default function App() {
                   <h1 className="text-2xl font-bold tracking-tight">
                     EchoPort
                   </h1>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-400">
                     Descubra serviços rodando no localhost
                   </p>
                 </div>
@@ -113,15 +120,15 @@ export default function App() {
                 return (
                   <button
                     key={mode}
-                    onClick={() => setScanMode(mode)}
+                    onClick={() => changeMode(mode)}
                     aria-pressed={active}
                     className={`
                       relative rounded-lg px-4 py-2 text-sm font-medium transition-all
-                      ${active ? 'bg-sky-500/15 text-sky-300' : 'text-gray-500 hover:text-gray-300'}
+                      ${active ? 'bg-sky-500/15 text-sky-300' : 'text-gray-400 hover:text-gray-300'}
                     `}
                   >
                     {MODE_LABELS[mode].label}
-                    <span className="ml-2 text-xs opacity-60">
+                    <span className="ml-2 text-xs opacity-80">
                       {MODE_LABELS[mode].desc}
                     </span>
                   </button>
@@ -144,9 +151,10 @@ export default function App() {
                 </label>
                 {autoScan && (
                   <select
+                    aria-label="Intervalo entre varreduras"
                     value={intervalMs}
                     onChange={(e) => setIntervalMs(Number(e.target.value))}
-                    className="bg-transparent text-sm text-gray-400 outline-none"
+                    className="rounded bg-transparent text-sm text-gray-400 outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   >
                     {INTERVAL_OPTIONS[scanMode].map(([ms, label]) => (
                       <option key={ms} value={ms} className="bg-[#0a0b0f]">
@@ -163,10 +171,10 @@ export default function App() {
             <div className="mt-6">
               <div className="mb-2 flex items-center justify-between text-xs">
                 <span className="font-medium text-sky-400">
-                  Escaneando {progress.scanned.toLocaleString()} /{' '}
-                  {progress.total.toLocaleString()} portas
+                  Escaneando {progress.scanned.toLocaleString('pt-BR')} /{' '}
+                  {progress.total.toLocaleString('pt-BR')} portas
                 </span>
-                <span className="text-gray-500">
+                <span className="text-gray-400">
                   {pct}% • {progress.found} encontradas
                 </span>
               </div>
@@ -183,7 +191,7 @@ export default function App() {
             <StatChip
               icon={<Activity className="h-4 w-4" />}
               label="Online"
-              value={progress.found || onlinePorts.length}
+              value={onlinePorts.length}
               color="emerald"
             />
             <StatChip
@@ -195,7 +203,7 @@ export default function App() {
             <StatChip
               icon={<Radio className="h-4 w-4" />}
               label="Verificadas"
-              value={progress.scanned.toLocaleString()}
+              value={progress.scanned.toLocaleString('pt-BR')}
               color="gray"
             />
             <StatChip
@@ -224,7 +232,7 @@ export default function App() {
               <h2 className="text-sm font-semibold uppercase tracking-wider text-emerald-400">
                 Serviços Ativos
               </h2>
-              <span className="text-xs text-gray-600">
+              <span className="text-xs text-gray-400">
                 {onlinePorts.length} rodando
               </span>
               <div className="h-px flex-1 bg-gradient-to-r from-emerald-400/20 to-transparent" />
@@ -245,10 +253,10 @@ export default function App() {
           <section>
             <div className="mb-4 flex items-center gap-3">
               <span className="h-2 w-2 rounded-full bg-gray-700" />
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-600">
-                Monitoradas — Offline
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+                Monitoradas, offline
               </h2>
-              <span className="text-xs text-gray-700">
+              <span className="text-xs text-gray-400">
                 {offlinePorts.length} offline
               </span>
               <div className="h-px flex-1 bg-gradient-to-r from-white/5 to-transparent" />
@@ -259,7 +267,7 @@ export default function App() {
                   key={p}
                   status={statuses.get(p)!}
                   onRemove={removePort}
-                  dismissible
+                  dismissible={addedPorts.includes(p)}
                 />
               ))}
             </div>
@@ -271,10 +279,10 @@ export default function App() {
           !scanning && (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <Radio className="mb-4 h-12 w-12 text-gray-700" />
-              <p className="text-lg font-medium text-gray-500">
+              <p className="text-lg font-medium text-gray-400">
                 Nenhum serviço encontrado
               </p>
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-1 text-sm text-gray-400">
                 Nenhuma porta respondendo no localhost. Inicie um servidor e
                 escaneie novamente.
               </p>
@@ -286,23 +294,23 @@ export default function App() {
           offlinePorts.length === 0 && (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <Loader2 className="mb-4 h-12 w-12 animate-spin text-sky-500/50" />
-              <p className="text-lg font-medium text-gray-500">
+              <p className="text-lg font-medium text-gray-400">
                 Escaneando portas...
               </p>
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-1 text-sm text-gray-400">
                 Serviços encontrados aparecerão aqui em tempo real
               </p>
             </div>
           )}
 
-        <footer className="mt-16 flex items-center justify-between border-t border-white/5 pt-6 text-xs text-gray-700">
+        <footer className="mt-16 flex items-center justify-between border-t border-white/5 pt-6 text-xs text-gray-400">
           <span>EchoPort</span>
           <span>
             Modo: {MODE_LABELS[scanMode].label}
             {autoScan ? ` • Auto a cada ${intervalMs / 1000}s` : ' • Auto off'}
           </span>
         </footer>
-      </div>
+      </main>
     </div>
   );
 }
@@ -323,7 +331,7 @@ function StatChip({
   const colors = {
     emerald: 'text-emerald-400 border-emerald-400/20 bg-emerald-500/[0.05]',
     sky: 'text-sky-400 border-sky-400/20 bg-sky-500/[0.05]',
-    gray: 'text-gray-500 border-white/10 bg-white/[0.02]',
+    gray: 'text-gray-400 border-white/10 bg-white/[0.02]',
     amber: 'text-amber-400 border-amber-400/20 bg-amber-500/[0.05]',
   };
   return (
@@ -332,7 +340,7 @@ function StatChip({
     >
       {icon}
       <div>
-        <p className="text-xs font-medium uppercase tracking-wider opacity-70">
+        <p className="text-xs font-medium uppercase tracking-wider opacity-90">
           {label}
         </p>
         <p className={`text-lg font-bold ${isText ? '' : 'font-mono'}`}>

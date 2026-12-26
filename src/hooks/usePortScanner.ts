@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { keepOnModeSwitch, parsePrefs, shouldAutoScan, type ScanMode } from '../lib/scan';
+
+export type { ScanMode };
 
 export interface PortStatus {
   port: number;
@@ -11,8 +14,6 @@ export interface ScanProgress {
   total: number;
   found: number;
 }
-
-export type ScanMode = 'default' | 'common' | 'all';
 
 const DEFAULT_PORTS = [
   3000, 4200, 4321, 5173, 8000, 8080, 8888, 9000,
@@ -51,19 +52,11 @@ const SYSTEM_PORT_BLOCKLIST = new Set([
 
 const STORAGE_KEY = 'echoport:prefs';
 
-interface StoredPrefs {
-  scanMode: ScanMode;
-  autoScan: boolean;
-  intervalMs: number;
-  addedPorts: number[];
-}
-
-function loadPrefs(): Partial<StoredPrefs> {
+function loadPrefs() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    return parsePrefs(localStorage.getItem(STORAGE_KEY));
   } catch {
-    return {};
+    return parsePrefs(null);
   }
 }
 
@@ -104,7 +97,7 @@ async function checkPort(
 
 export function usePortScanner() {
   const [scanMode, setScanMode] = useState<ScanMode>(
-    () => loadPrefs().scanMode ?? 'default'
+    () => loadPrefs().scanMode
   );
   const [statuses, setStatuses] = useState<Map<number, PortStatus>>(new Map());
   const [scanning, setScanning] = useState(false);
@@ -113,22 +106,25 @@ export function usePortScanner() {
     total: 0,
     found: 0,
   });
-  const [autoScan, setAutoScan] = useState(() => loadPrefs().autoScan ?? true);
-  const [intervalMs, setIntervalMs] = useState(() => loadPrefs().intervalMs ?? 5000);
+  const [autoScan, setAutoScan] = useState(() => loadPrefs().autoScan);
+  const [intervalMs, setIntervalMs] = useState(() => loadPrefs().intervalMs);
   const [addedPorts, setAddedPorts] = useState<number[]>(
-    () => loadPrefs().addedPorts ?? []
+    () => loadPrefs().addedPorts
   );
   const abortRef = useRef<AbortController | null>(null);
   const autoScanRef = useRef(autoScan);
   const intervalRef = useRef(intervalMs);
   const scanningRef = useRef(scanning);
+  const addedRef = useRef(addedPorts);
+  const lastScanRef = useRef(0);
   autoScanRef.current = autoScan;
   intervalRef.current = intervalMs;
   scanningRef.current = scanning;
+  addedRef.current = addedPorts;
 
   useEffect(() => {
     try {
-      const prefs: StoredPrefs = { scanMode, autoScan, intervalMs, addedPorts };
+      const prefs = { scanMode, autoScan, intervalMs, addedPorts };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
     } catch {
       return;
@@ -140,10 +136,13 @@ export function usePortScanner() {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    const startedAt = Date.now();
+    lastScanRef.current = startedAt;
     setScanning(true);
 
     if (scanMode === 'all') {
       setProgress({ scanned: 0, total: MAX_PORT, found: 0 });
+      setStatuses((prev) => new Map([...prev].filter(([, s]) => keepOnModeSwitch(s, addedRef.current))));
       const foundMap = new Map<number, PortStatus>();
       let scanned = 0;
       let port = 1;
@@ -199,42 +198,38 @@ export function usePortScanner() {
 
       if (controller.signal.aborted) return;
 
-      setStatuses(() => {
+      setStatuses((prev) => {
         const final = new Map<number, PortStatus>();
         for (const [p, s] of foundMap) final.set(p, s);
-        for (const ap of addedPorts) {
-          if (!final.has(ap)) {
-            final.set(ap, {
-              port: ap,
-              status: 'offline',
-              lastChecked: Date.now(),
-            });
-          }
+        for (const ap of addedRef.current) {
+          if (final.has(ap)) continue;
+          const known = prev.get(ap);
+          final.set(
+            ap,
+            known?.lastChecked && known.lastChecked >= startedAt
+              ? known
+              : { port: ap, status: 'offline', lastChecked: Date.now() }
+          );
         }
         return final;
       });
     } else {
       const targetPorts = getPortsForMode(scanMode);
-      const allTargets = [...new Set([...targetPorts, ...addedPorts])].sort(
+      const allTargets = [...new Set([...targetPorts, ...addedRef.current])].sort(
         (a, b) => a - b
       );
       setProgress({ scanned: 0, total: allTargets.length, found: 0 });
 
       setStatuses((prev) => {
-        const next = new Map(prev);
+        const next = new Map<number, PortStatus>();
         for (const p of allTargets) {
-          next.set(p, {
-            port: p,
-            status: 'scanning',
-            lastChecked: prev.get(p)?.lastChecked ?? null,
-          });
+          next.set(p, prev.get(p) ?? { port: p, status: 'scanning', lastChecked: null });
         }
         return next;
       });
 
       let scanned = 0;
       let found = 0;
-      const foundThisScan = new Set<number>();
 
       const BATCH = 50;
       for (let i = 0; i < allTargets.length; i += BATCH) {
@@ -250,24 +245,16 @@ export function usePortScanner() {
         if (controller.signal.aborted) return;
 
         scanned += batch.length;
+        found += results.filter((r) => r.online).length;
         setStatuses((prev) => {
           const next = new Map(prev);
           for (const r of results) {
-            if (r.online) {
-              foundThisScan.add(r.port);
-              found++;
-              next.set(r.port, {
-                port: r.port,
-                status: 'online',
-                lastChecked: Date.now(),
-              });
-            } else {
-              next.set(r.port, {
-                port: r.port,
-                status: 'offline',
-                lastChecked: Date.now(),
-              });
-            }
+            if (!targetPorts.includes(r.port) && !addedRef.current.includes(r.port)) continue;
+            next.set(r.port, {
+              port: r.port,
+              status: r.online ? 'online' : 'offline',
+              lastChecked: Date.now(),
+            });
           }
           return next;
         });
@@ -277,7 +264,7 @@ export function usePortScanner() {
     }
 
     setScanning(false);
-  }, [scanMode, addedPorts]);
+  }, [scanMode]);
 
   useEffect(() => {
     runScan();
@@ -289,22 +276,46 @@ export function usePortScanner() {
   useEffect(() => {
     if (!autoScan) return;
     const timer = setInterval(() => {
-      if (scanningRef.current) return;
+      if (scanningRef.current || document.hidden) return;
       runScan();
     }, intervalMs);
     return () => clearInterval(timer);
   }, [autoScan, intervalMs, runScan]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (
+        autoScanRef.current &&
+        shouldAutoScan({
+          hidden: document.hidden,
+          scanning: scanningRef.current,
+          now: Date.now(),
+          lastScanAt: lastScanRef.current,
+          intervalMs: intervalRef.current,
+        })
+      ) {
+        runScan();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [runScan]);
 
   const addPort = useCallback((p: number) => {
     setAddedPorts((prev) => {
       if (prev.includes(p)) return prev;
       return [...prev, p].sort((a, b) => a - b);
     });
-    setStatuses((prev) => {
-      if (prev.has(p) && prev.get(p)?.status === 'online') return prev;
-      const next = new Map(prev);
-      next.set(p, { port: p, status: 'offline', lastChecked: null });
-      return next;
+    setStatuses((prev) => new Map(prev).set(p, { port: p, status: 'scanning', lastChecked: null }));
+    checkPort(p, new AbortController().signal).then((online) => {
+      if (!addedRef.current.includes(p)) return;
+      setStatuses((prev) =>
+        new Map(prev).set(p, {
+          port: p,
+          status: online ? 'online' : 'offline',
+          lastChecked: Date.now(),
+        })
+      );
     });
   }, []);
 
@@ -326,7 +337,7 @@ export function usePortScanner() {
     .map((s) => s.port)
     .sort((a, b) => a - b);
   const offlinePorts = allEntries
-    .filter((s) => s.status === 'offline')
+    .filter((s) => s.status === 'offline' || (s.status === 'scanning' && addedPorts.includes(s.port)))
     .map((s) => s.port)
     .sort((a, b) => a - b);
 
@@ -335,6 +346,7 @@ export function usePortScanner() {
     setScanMode,
     onlinePorts,
     offlinePorts,
+    addedPorts,
     statuses,
     scanning,
     progress,
