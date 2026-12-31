@@ -11,9 +11,9 @@ export default function AddPortForm({ onAdd }: Props) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const num = parseInt(value, 10);
-    if (isNaN(num) || num < 1 || num > 65535) {
-      setError('Enter a valid port (1-65535)');
+    const num = Number(value.trim());
+    if (!Number.isInteger(num) || num < 1 || num > 65535) {
+      setError('Digite uma porta de 1 a 65535');
       return;
     }
     onAdd(num);
@@ -27,14 +27,14 @@ export default function AddPortForm({ onAdd }: Props) {
         <input
           type="text"
           inputMode="numeric"
-          aria-label="Add port to monitor"
+          aria-label="Porta para monitorar"
           value={value}
           onChange={(e) => {
             setValue(e.target.value);
             setError('');
           }}
-          placeholder="Add port"
-          className="w-28 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white placeholder-gray-600 outline-none transition-colors focus:border-sky-400/40 focus:bg-white/[0.05]"
+          placeholder="Porta"
+          className="w-28 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white placeholder-gray-400 outline-none transition-colors focus:border-sky-400/40 focus:bg-white/[0.05]"
         />
       </div>
       <button
@@ -42,7 +42,7 @@ export default function AddPortForm({ onAdd }: Props) {
         className="flex items-center gap-1.5 rounded-lg border border-sky-400/20 bg-sky-500/10 px-3 py-2 text-sm font-medium text-sky-300 transition-colors hover:bg-sky-500/20 hover:text-sky-200"
       >
         <Plus className="h-4 w-4" />
-        Add
+        Adicionar
       </button>
       {error && (
         <span role="alert" className="text-xs text-rose-400">{error}</span>

@@ -38,6 +38,8 @@ npm run dev
 
 Opens at http://localhost:5173.
 
+Running the app requires Node.js 20.19 or newer. The tests (`npm test`) require Node.js 22.18 or newer.
+
 ## Scan modes
 
 - **Default**: 8 essential ports (3000, 4200, 4321, 5173, 8000, 8080, 8888, 9000)
@@ -48,7 +50,7 @@ Opens at http://localhost:5173.
 
 For each port, EchoPort sends a `fetch` to `http://localhost:<port>` in `no-cors` mode with a 2-second timeout. If the connection succeeds, the port is online. The browser keeps the response opaque, so EchoPort tells you that something is listening, not what it is.
 
-The Default and Common modes check 50 ports at a time. The full sweep checks 400 at a time and updates the list after each batch. Auto-refresh is on by default and rescans every 5 seconds, and you can change the interval. EchoPort hides its own port from the list.
+The Default and Common modes check 50 ports at a time. The full sweep checks 400 at a time and updates the list after each batch. Auto-refresh is on by default and rescans every 5 seconds, and you can change the interval. While the tab is hidden, auto-refresh pauses and resumes when you come back. EchoPort hides its own port from the list.
 
 ## Noise filtering
 

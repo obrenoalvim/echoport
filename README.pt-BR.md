@@ -38,6 +38,8 @@ npm run dev
 
 Abre em http://localhost:5173.
 
+Para rodar o app, é preciso Node.js 20.19 ou mais novo. Os testes (`npm test`) precisam de Node.js 22.18 ou mais novo.
+
 ## Modos de scan
 
 - **Padrão**: 8 portas essenciais (3000, 4200, 4321, 5173, 8000, 8080, 8888, 9000)
@@ -48,7 +50,7 @@ Abre em http://localhost:5173.
 
 Para cada porta, o EchoPort faz um `fetch` em `http://localhost:<porta>` no modo `no-cors`, com timeout de 2 segundos. Se a conexão é aceita, a porta está online. O navegador mantém a resposta opaca, então o EchoPort diz que algo está escutando, não o que é.
 
-Os modos Padrão e Comuns checam 50 portas por vez. A varredura completa checa 400 por vez e atualiza a lista a cada lote. O auto-refresh vem ligado e refaz o scan a cada 5 segundos, e você pode mudar o intervalo. O EchoPort esconde a própria porta da lista.
+Os modos Padrão e Comuns checam 50 portas por vez. A varredura completa checa 400 por vez e atualiza a lista a cada lote. O auto-refresh vem ligado e refaz o scan a cada 5 segundos, e você pode mudar o intervalo. Com a aba escondida, o auto-refresh pausa e volta quando você retorna à aba. O EchoPort esconde a própria porta da lista.
 
 ## Filtro de ruído
 
