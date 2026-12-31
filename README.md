@@ -17,6 +17,8 @@ See which dev services are running on your machine, with no setup. Ten terminals
 
 [Why](#why) · [Quick start](#quick-start) · [Scan modes](#scan-modes) · [How it works](#how-it-works) · [FAQ](#faq)
 
+<img src=".github/social-preview.png" alt="echoport: What is running on localhost?" width="860">
+
 </div>
 
 ---

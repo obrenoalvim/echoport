@@ -17,6 +17,8 @@ Veja quais serviços de desenvolvimento estão rodando na sua máquina, sem conf
 
 [Por que](#por-que) · [Início rápido](#início-rápido) · [Modos de scan](#modos-de-scan) · [Como funciona](#como-funciona) · [Perguntas frequentes](#perguntas-frequentes)
 
+<img src=".github/social-preview.png" alt="echoport: What is running on localhost?" width="860">
+
 </div>
 
 ---
