@@ -2,7 +2,7 @@ import net from 'node:net';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const MAX_PORT = 65535;
-const MAX_ITEMS = 200;
+const MAX_ITEMS = 400;
 const TIMEOUT_MS = 1000;
 const HOSTS = ['127.0.0.1', '::1'];
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);

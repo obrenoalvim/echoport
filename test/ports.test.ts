@@ -12,7 +12,8 @@ test('parsePorts remove repetidas e rejeita entrada inválida', () => {
   assert.equal(parsePorts('70000'), null);
   assert.equal(parsePorts(''), null);
   assert.equal(parsePorts(null), null);
-  assert.equal(parsePorts(Array.from({ length: 201 }, (_, i) => i + 1).join(',')), null);
+  assert.equal(parsePorts(Array.from({ length: 400 }, (_, i) => i + 1).join(','))?.length, 400);
+  assert.equal(parsePorts(Array.from({ length: 401 }, (_, i) => i + 1).join(',')), null);
 });
 
 test('parseOpenPorts lê só o formato { open: number[] }', () => {
