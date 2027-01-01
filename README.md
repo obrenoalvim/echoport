@@ -50,7 +50,7 @@ Running the app requires Node.js 20.19 or newer. The tests (`npm test`) require 
 
 ## How it works
 
-For each port, EchoPort sends a `fetch` to `http://localhost:<port>` in `no-cors` mode with a 2-second timeout. If the connection succeeds, the port is online. The browser keeps the response opaque, so EchoPort tells you that something is listening, not what it is.
+The Default and Common modes, and the ports you add by hand, are checked by the Vite server on your machine. It opens a TCP connection to `127.0.0.1` and `::1` and reports which ports accept it. The check sends no HTTP request, so slow servers show up, and ports the browser refuses (such as 6666) are still detected. For each port that is online, the Vite server fetches `http://localhost:<port>/` once and reads the page's `<title>`, which the card shows under the port number. The full sweep (All mode) still runs in the browser, with a 2-second timeout per port. Without that local server, as in a static build, everything falls back to the browser check and no titles are shown. Nothing leaves your machine.
 
 The Default and Common modes check 50 ports at a time. The full sweep checks 400 at a time and updates the list after each batch. Auto-refresh is on by default and rescans every 5 seconds, and you can change the interval. While the tab is hidden, auto-refresh pauses and resumes when you come back. EchoPort hides its own port from the list.
 
@@ -71,7 +71,7 @@ React, TypeScript, Vite, Tailwind CSS.
 ## FAQ
 
 **Does it send anything over the network?**
-No. The scanner runs in your browser and only probes `localhost`.
+No. The scanner runs in your browser and the local Vite server, and only connects to `localhost`.
 
 **Why does the full scan take a while?**
 It checks all 65,535 ports in batches of 400, and each check can wait up to 2 seconds. Use the Default or Common mode for a quick look.
@@ -80,7 +80,7 @@ It checks all 65,535 ports in batches of 400, and each check can wait up to 2 se
 It may be on the noise filter list. Add it manually and it shows up.
 
 **Can it tell me which program owns a port?**
-No. A `no-cors` request keeps the response opaque, so EchoPort only knows that the port answered.
+No. In the Default and Common modes, and for added ports, detection is a TCP connection from the Vite server. In the All mode, or without that server, the browser sends a `no-cors` request that keeps the response opaque. For online ports, the Vite server also sends an HTTP request to `http://localhost:<port>/` to read the page's `<title>`, which the card shows when the page is HTML. The title often names the app, but it does not say which program owns the port. Without that server, no title is shown.
 
 ## More developer tools by the same author
 

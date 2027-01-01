@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { keepOnModeSwitch, parsePrefs, shouldAutoScan, type ScanMode } from '../lib/scan';
+import { keepOnModeSwitch, parseOpenPorts, parsePrefs, shouldAutoScan, type ScanMode } from '../lib/scan';
 
 export type { ScanMode };
 
@@ -93,6 +93,26 @@ async function checkPort(
     clearTimeout(timeout);
     signal.removeEventListener('abort', onOuterAbort);
   }
+}
+
+async function checkPorts(
+  ports: number[],
+  signal: AbortSignal
+): Promise<Set<number>> {
+  try {
+    const res = await fetch(`/__ports?list=${ports.join(',')}`, {
+      signal,
+      cache: 'no-store',
+    });
+    if (res.ok) {
+      const open = parseOpenPorts(await res.json());
+      if (open) return new Set(open);
+    }
+  } catch {
+    if (signal.aborted) return new Set();
+  }
+  const flags = await Promise.all(ports.map((p) => checkPort(p, signal)));
+  return new Set(ports.filter((_, i) => flags[i]));
 }
 
 export function usePortScanner() {
@@ -235,12 +255,8 @@ export function usePortScanner() {
       for (let i = 0; i < allTargets.length; i += BATCH) {
         if (controller.signal.aborted) return;
         const batch = allTargets.slice(i, i + BATCH);
-        const results = await Promise.all(
-          batch.map(async (p) => {
-            const online = await checkPort(p, controller.signal);
-            return { port: p, online };
-          })
-        );
+        const openPorts = await checkPorts(batch, controller.signal);
+        const results = batch.map((p) => ({ port: p, online: openPorts.has(p) }));
 
         if (controller.signal.aborted) return;
 
@@ -307,12 +323,12 @@ export function usePortScanner() {
       return [...prev, p].sort((a, b) => a - b);
     });
     setStatuses((prev) => new Map(prev).set(p, { port: p, status: 'scanning', lastChecked: null }));
-    checkPort(p, new AbortController().signal).then((online) => {
+    checkPorts([p], new AbortController().signal).then((openPorts) => {
       if (!addedRef.current.includes(p)) return;
       setStatuses((prev) =>
         new Map(prev).set(p, {
           port: p,
-          status: online ? 'online' : 'offline',
+          status: openPorts.has(p) ? 'online' : 'offline',
           lastChecked: Date.now(),
         })
       );
