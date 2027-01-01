@@ -12,6 +12,7 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
   const { port, status: state, lastChecked } = status;
   const [glow, setGlow] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
+  const [title, setTitle] = useState<string | null>(null);
 
   useEffect(() => {
     if (state === 'online') {
@@ -20,6 +21,19 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
       return () => clearTimeout(t);
     }
   }, [state, lastChecked]);
+
+  useEffect(() => {
+    if (state !== 'online') {
+      setTitle(null);
+      return;
+    }
+    const controller = new AbortController();
+    fetch(`/__title?port=${port}`, { signal: controller.signal, cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setTitle(typeof data?.title === 'string' ? data.title : null))
+      .catch(() => setTitle(null));
+    return () => controller.abort();
+  }, [port, state]);
 
   const url = `http://localhost:${port}`;
 
@@ -75,7 +89,7 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
         {dismissible && (
           <button
             onClick={() => onRemove(port)}
-            className="rounded-lg p-1 text-gray-500 opacity-0 transition-all hover:bg-white/5 hover:text-gray-300 focus-visible:opacity-100 group-hover:opacity-100"
+            className="rounded-lg p-1 text-gray-500 opacity-0 transition-all hover:bg-white/5 hover:text-gray-300 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
             aria-label={`Remover porta ${port}`}
           >
             <X className="h-4 w-4" />
@@ -84,7 +98,7 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
       </div>
 
       <div className="relative mt-4 flex items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
             Porta
           </p>
@@ -96,6 +110,11 @@ export default function PortCard({ status, onRemove, dismissible = false }: Prop
           >
             {port}
           </p>
+          {title && (
+            <p className="mt-1 truncate text-xs text-gray-400" title={title}>
+              {title}
+            </p>
+          )}
         </div>
         {state === 'online' && (
           <a

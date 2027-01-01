@@ -53,6 +53,12 @@ export function parsePrefs(raw: string | null): Prefs {
   };
 }
 
+export function parseOpenPorts(data: unknown): number[] | null {
+  if (typeof data !== 'object' || data === null || !('open' in data)) return null;
+  const { open } = data;
+  return Array.isArray(open) && open.every(isPort) ? open : null;
+}
+
 export function keepOnModeSwitch(
   status: { port: number; status: string },
   addedPorts: readonly number[]

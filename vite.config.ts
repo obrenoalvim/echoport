@@ -1,6 +1,8 @@
 import { defineConfig, type Plugin, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
+import { portsHandler } from './server/ports.ts';
+import { titleHandler } from './server/title.ts';
 
 function isLocalhostUrl(value: string): boolean {
   try {
@@ -72,9 +74,13 @@ function faviconProxyPlugin(): Plugin {
     name: 'favicon-proxy',
     configureServer(server) {
       server.middlewares.use('/__favicon', faviconProxyHandler);
+      server.middlewares.use('/__ports', portsHandler);
+      server.middlewares.use('/__title', titleHandler);
     },
     configurePreviewServer(server) {
       server.middlewares.use('/__favicon', faviconProxyHandler);
+      server.middlewares.use('/__ports', portsHandler);
+      server.middlewares.use('/__title', titleHandler);
     },
   };
 }

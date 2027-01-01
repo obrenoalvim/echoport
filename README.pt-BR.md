@@ -50,7 +50,7 @@ Para rodar o app, é preciso Node.js 20.19 ou mais novo. Os testes (`npm test`) 
 
 ## Como funciona
 
-Para cada porta, o EchoPort faz um `fetch` em `http://localhost:<porta>` no modo `no-cors`, com timeout de 2 segundos. Se a conexão é aceita, a porta está online. O navegador mantém a resposta opaca, então o EchoPort diz que algo está escutando, não o que é.
+Os modos Padrão e Comuns, e as portas que você adiciona, são verificados pelo servidor local do Vite, na sua máquina. Ele abre uma conexão TCP com `127.0.0.1` e `::1` e informa quais portas aceitam. A verificação não envia requisição HTTP, então servidores lentos aparecem, e portas que o navegador recusa (como a 6666) também são detectadas. Para cada porta online, o servidor do Vite busca `http://localhost:<porta>/` uma vez e lê o `<title>` da página, que o cartão mostra abaixo do número da porta. A varredura completa (modo Todas) continua pelo navegador, com timeout de 2 segundos por porta. Sem esse servidor, como num build estático, tudo usa a verificação pelo navegador e nenhum título aparece. Nada sai da sua máquina.
 
 Os modos Padrão e Comuns checam 50 portas por vez. A varredura completa checa 400 por vez e atualiza a lista a cada lote. O auto-refresh vem ligado e refaz o scan a cada 5 segundos, e você pode mudar o intervalo. Com a aba escondida, o auto-refresh pausa e volta quando você retorna à aba. O EchoPort esconde a própria porta da lista.
 
@@ -71,7 +71,7 @@ React, TypeScript, Vite, Tailwind CSS.
 ## Perguntas frequentes
 
 **Ele envia algo pela rede?**
-Não. O scanner roda no seu navegador e só consulta `localhost`.
+Não. O scanner roda no seu navegador e no servidor local do Vite, e só conecta em `localhost`.
 
 **Por que a varredura completa demora?**
 Ele checa as 65.535 portas em lotes de 400, e cada checagem pode esperar até 2 segundos. Use o modo Padrão ou Comuns para uma olhada rápida.
@@ -80,7 +80,7 @@ Ele checa as 65.535 portas em lotes de 400, e cada checagem pode esperar até 2 
 Ela pode estar na lista do filtro de ruído. Adicione manualmente e ela aparece.
 
 **Ele diz qual programa é dono de uma porta?**
-Não. Uma requisição `no-cors` mantém a resposta opaca, então o EchoPort só sabe que a porta respondeu.
+Não. Nos modos Padrão e Comuns, e nas portas adicionadas, a detecção é uma conexão TCP feita pelo servidor do Vite. No modo Todas, ou sem esse servidor, o navegador faz uma requisição `no-cors` que mantém a resposta opaca. Para portas online, o servidor do Vite também faz uma requisição HTTP a `http://localhost:<porta>/` para ler o `<title>` da página, que o cartão mostra quando a página é HTML. O título muitas vezes diz o nome do app, mas não diz qual programa é dono da porta. Sem esse servidor, nenhum título aparece.
 
 ## Mais ferramentas para devs do mesmo autor
 
