@@ -176,47 +176,31 @@ export function usePortScanner() {
         return batch;
       };
 
+      const confirmations: Promise<void>[] = [];
+      const confirm = async (p: number) => {
+        const online = await checkPort(p, controller.signal);
+        if (!online || controller.signal.aborted) return;
+        const status: PortStatus = { port: p, status: 'online', lastChecked: Date.now() };
+        foundMap.set(p, status);
+        setStatuses((prev) => new Map(prev).set(p, status));
+      };
+
       while (port <= MAX_PORT || scanned < MAX_PORT) {
         if (controller.signal.aborted) return;
         const batch = nextBatch();
         if (batch.length === 0) break;
 
-        const results = await Promise.all(
-          batch.map(async (p) => {
-            const online = await checkPort(p, controller.signal);
-            return { port: p, online };
-          })
-        );
-
+        const openPorts = await checkPorts(batch, controller.signal);
         if (controller.signal.aborted) return;
+
+        confirmations.push(...[...openPorts].map(confirm));
         scanned += batch.length;
-        const foundThisBatch: number[] = [];
-
-        for (const r of results) {
-          if (r.online) {
-            foundMap.set(r.port, {
-              port: r.port,
-              status: 'online',
-              lastChecked: Date.now(),
-            });
-            foundThisBatch.push(r.port);
-          }
-        }
-
-        if (foundThisBatch.length > 0) {
-          setStatuses((prev) => {
-            const next = new Map(prev);
-            for (const fp of foundThisBatch) {
-              next.set(fp, foundMap.get(fp)!);
-            }
-            return next;
-          });
-        }
-
         setProgress({ scanned, total: MAX_PORT, found: foundMap.size });
       }
 
+      await Promise.all(confirmations);
       if (controller.signal.aborted) return;
+      setProgress({ scanned, total: MAX_PORT, found: foundMap.size });
 
       setStatuses((prev) => {
         const final = new Map<number, PortStatus>();
